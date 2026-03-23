@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HumanAI — Humanizador de Textos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:      #1a1108;
+      --cream:    #f5f0e8;
+      --warm:     #ede5d4;
+      --amber:    #c8893a;
+      --amber-lt: #e8b870;
+      --rust:     #9b3f1e;
+      --sage:     #4a6741;
+      --paper:    #faf7f2;
+      --shadow:   rgba(26,17,8,0.12);
+      --r:        6px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.35;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.4rem 3rem;
+      background: var(--ink);
+      border-bottom: 3px solid var(--amber);
+    }
+
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.7rem;
+      color: var(--cream);
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--amber-lt); font-style: italic; }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      border: 1px solid var(--amber);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 5rem 2rem 3rem;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--rust); font-weight: 500;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      line-height: 1.1;
+      color: var(--ink);
+      max-width: 700px;
+      margin: 0 auto 1.4rem;
+    }
+    .hero h1 em { color: var(--amber); font-style: italic; }
+
+    .hero p {
+      font-size: 1.05rem; color: #5a4a35;
+      max-width: 520px; margin: 0 auto;
+      line-height: 1.65; font-weight: 300;
+    }
+
+    /* ── Decorative line ── */
+    .divider {
+      width: 60px; height: 3px;
+      background: linear-gradient(90deg, var(--amber), var(--amber-lt));
+      border-radius: 2px; margin: 2rem auto;
+    }
+
+    /* ── Main card ── */
+    .app-card {
+      position: relative; z-index: 1;
+      max-width: 960px; margin: 0 auto 4rem;
+      padding: 0 1.5rem;
+    }
+
+    .card-inner {
+      background: var(--paper);
+      border-radius: 16px;
+      border: 1px solid rgba(200,137,58,0.25);
+      box-shadow: 0 8px 48px var(--shadow), 0 2px 8px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+
+    /* ── Controls row ── */
+    .controls-row {
+      display: flex; gap: 1rem; flex-wrap: wrap;
+      align-items: center;
+      padding: 1.2rem 1.6rem;
+      background: var(--warm);
+      border-bottom: 1px solid rgba(200,137,58,0.2);
+    }
+
+    .control-group {
+      display: flex; flex-direction: column; gap: 0.35rem;
+      flex: 1; min-width: 160px;
+    }
+
+    .control-group label {
+      font-size: 0.7rem; font-weight: 500;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: #7a6040;
+    }
+
+    .control-group select {
+      background: var(--paper);
+      border: 1px solid rgba(200,137,58,0.35);
+      border-radius: var(--r);
+      padding: 0.5rem 0.8rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .control-group select:focus { border-color: var(--amber); }
+
+    /* ── Panels ── */
+    .panels {
+      display: grid; grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 680px) {
+      .panels { grid-template-columns: 1fr; }
+      header { padding: 1rem 1.5rem; }
+    }
+
+    .panel {
+      padding: 1.4rem 1.6rem;
+      display: flex; flex-direction: column; gap: 0.8rem;
+    }
+
+    .panel + .panel {
+      border-left: 1px solid rgba(200,137,58,0.18);
+    }
+
+    .panel-label {
+      font-size: 0.72rem; font-weight: 500;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: #8a6838;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+
+    .panel-label .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+    }
+    .dot-input  { background: var(--rust); }
+    .dot-output { background: var(--sage); }
+
+    textarea {
+      width: 100%; flex: 1;
+      min-height: 280px;
+      border: 1px solid rgba(200,137,58,0.25);
+      border-radius: var(--r);
+      background: #fff;
+      padding: 1rem 1.1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem; line-height: 1.7;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    textarea:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(200,137,58,0.12); }
+    textarea::placeholder { color: #b9a890; }
+    textarea:read-only { background: var(--warm); cursor: default; }
+
+    /* ── Output state ── */
+    #output-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .char-count {
+      font-size: 0.72rem; color: #a08860; text-align: right;
+    }
+
+    /* ── Action row ── */
+    .action-row {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      padding: 1.2rem 1.6rem;
+      background: var(--warm);
+      border-top: 1px solid rgba(200,137,58,0.2);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.72rem 1.5rem;
+      border-radius: 999px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--cream);
+      box-shadow: 0 2px 12px rgba(26,17,8,0.25);
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 20px rgba(26,17,8,0.35); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid rgba(26,17,8,0.25);
+    }
+    .btn-ghost:hover { background: rgba(26,17,8,0.05); }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #fff;
+    }
+    .btn-amber:hover { background: #b5772e; }
+
+    /* ── Loading spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(245,240,232,0.3);
+      border-top-color: var(--cream);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex; gap: 2rem; flex-wrap: wrap; margin-left: auto;
+    }
+
+    .stat {
+      text-align: center;
+      display: flex; flex-direction: column; gap: 0.1rem;
+    }
+    .stat-value {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.2rem; color: var(--amber);
+    }
+    .stat-label {
+      font-size: 0.65rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #8a6838;
+    }
+
+    /* ── Score badge ── */
+    .score-badge {
+      display: none;
+      align-items: center; gap: 0.5rem;
+      background: var(--sage);
+      color: #fff;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.82rem; font-weight: 500;
+    }
+    .score-badge.show { display: inline-flex; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+      background: var(--ink); color: var(--cream);
+      padding: 0.85rem 1.4rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+      transform: translateY(80px); opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Features section ── */
+    .features {
+      position: relative; z-index: 1;
+      max-width: 960px; margin: 0 auto 5rem;
+      padding: 0 1.5rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+    }
+
+    .feature-card {
+      background: var(--paper);
+      border: 1px solid rgba(200,137,58,0.2);
+      border-radius: 12px;
+      padding: 1.4rem;
+    }
+
+    .feature-icon {
+      font-size: 1.8rem; margin-bottom: 0.7rem;
+    }
+
+    .feature-card h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1rem; margin-bottom: 0.4rem;
+    }
+
+    .feature-card p {
+      font-size: 0.82rem; color: #6a5535; line-height: 1.55; font-weight: 300;
+    }
+
+    /* ── Footer ── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid rgba(200,137,58,0.2);
+      font-size: 0.78rem; color: #8a6838;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero, .app-card, .features { animation: fadeUp 0.7s ease both; }
+    .app-card { animation-delay: 0.15s; }
+    .features { animation-delay: 0.25s; }
+
+    /* ── API key section ── */
+    .api-notice {
+      position: relative; z-index: 1;
+      max-width: 960px; margin: 0 auto 2rem;
+      padding: 0 1.5rem;
+    }
+
+    .api-notice-inner {
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      background: linear-gradient(135deg, #fff8ee, #fff3e0);
+      border: 1px solid rgba(200,137,58,0.35);
+      border-left: 4px solid var(--amber);
+      border-radius: var(--r);
+      padding: 1rem 1.4rem;
+      font-size: 0.88rem; color: #5a3d15;
+    }
+
+    .api-notice-inner input[type="password"] {
+      flex: 1; min-width: 200px;
+      background: #fff;
+      border: 1px solid rgba(200,137,58,0.35);
+      border-radius: var(--r);
+      padding: 0.5rem 0.8rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--ink);
+      outline: none;
+    }
+    .api-notice-inner input:focus { border-color: var(--amber); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">Human<span>AI</span></div>
+    <span class="badge">✦ Humanizador de Textos</span>
+  </header>
+
+  <section class="hero">
+    <span class="hero-eyebrow">✦ powered by claude ai</span>
+    <h1>Textos que soam <em>genuinamente</em> humanos</h1>
+    <p>Cole qualquer texto gerado por IA e transforme-o em algo natural, fluido e autêntico — em segundos.</p>
+    <div class="divider"></div>
+  </section>
+
+  <!-- API Key notice -->
+  <div class="api-notice">
+    <div class="api-notice-inner">
+      <span>🔑</span>
+      <span>Insira sua chave da API da Anthropic:</span>
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+      <button class="btn btn-amber" onclick="saveKey()">Salvar</button>
+      <span id="key-status" style="font-size:0.8rem; color:#4a6741;"></span>
+    </div>
+  </div>
+
+  <!-- Main app -->
+  <div class="app-card">
+    <div class="card-inner">
+
+      <!-- Controls -->
+      <div class="controls-row">
+        <div class="control-group">
+          <label>Tom de escrita</label>
+          <select id="tone">
+            <option value="natural">Natural & Conversacional</option>
+            <option value="formal">Formal & Profissional</option>
+            <option value="casual">Casual & Descontraído</option>
+            <option value="academico">Acadêmico & Técnico</option>
+            <option value="criativo">Criativo & Expressivo</option>
+            <option value="jornalistico">Jornalístico & Direto</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Nível de humanização</label>
+          <select id="level">
+            <option value="leve">Leve — pequenos ajustes</option>
+            <option value="moderado" selected>Moderado — equilíbrio ideal</option>
+            <option value="intenso">Intenso — transformação total</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label>Idioma de saída</label>
+          <select id="lang">
+            <option value="portugues">Português</option>
+            <option value="ingles">English</option>
+            <option value="espanhol">Español</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Panels -->
+      <div class="panels">
+        <div class="panel">
+          <div class="panel-label">
+            <span class="dot dot-input"></span>
+            Texto gerado por IA
+          </div>
+          <textarea id="input-text" placeholder="Cole aqui o texto gerado por IA que você deseja humanizar..."></textarea>
+          <div class="char-count" id="input-count">0 caracteres</div>
+        </div>
+        <div class="panel">
+          <div class="panel-label">
+            <span class="dot dot-output"></span>
+            Texto humanizado
+          </div>
+          <textarea id="output-text" readonly placeholder="O texto humanizado aparecerá aqui..."></textarea>
+          <div class="char-count" id="output-count">0 caracteres</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="action-row">
+        <button class="btn btn-primary" id="humanize-btn" onclick="humanizeText()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><path d="M20 2l-4 4 4 4"/></svg>
+          Humanizar Texto
+        </button>
+        <button class="btn btn-ghost" onclick="clearAll()">Limpar</button>
+        <button class="btn btn-ghost" id="copy-btn" onclick="copyOutput()" style="display:none;">
+          📋 Copiar
+        </button>
+        <span class="score-badge" id="score-badge">✓ Humanizado</span>
+        <div class="stats-bar" id="stats-bar" style="display:none;">
+          <div class="stat">
+            <span class="stat-value" id="stat-words">—</span>
+            <span class="stat-label">Palavras</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-diff">—</span>
+            <span class="stat-label">Variação</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Features -->
+  <div class="features">
+    <div class="feature-card">
+      <div class="feature-icon">🧬</div>
+      <h3>Imperfeições naturais</h3>
+      <p>Adiciona variações de ritmo, coloquialismos e estruturas irregulares que tornam o texto indistinguível do humano.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎭</div>
+      <h3>Tom customizável</h3>
+      <p>Escolha entre tom formal, casual, acadêmico ou criativo — cada um com suas nuances únicas.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🌍</div>
+      <h3>Multilíngue</h3>
+      <p>Suporta português, inglês e espanhol com adaptações culturais específicas para cada idioma.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Resultado imediato</h3>
+      <p>Powered by Claude AI — resultados em segundos, com qualidade consistente e controlável.</p>
+    </div>
+  </div>
+
+  <footer>
+    HumanAI © 2025 — Transformando o artificial em genuíno &nbsp;|&nbsp; Desenvolvido com Claude AI
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ── Key management ──
+    function saveKey() {
+      const k = document.getElementById('api-key-input').value.trim();
+      if (!k.startsWith('sk-ant-')) { showToast('⚠️ Chave inválida. Deve começar com sk-ant-'); return; }
+      sessionStorage.setItem('anthropic_key', k);
+      document.getElementById('key-status').textContent = '✓ Chave salva na sessão';
+      showToast('🔑 Chave salva com sucesso!');
+    }
+
+    function getKey() {
+      return sessionStorage.getItem('anthropic_key') || '';
+    }
+
+    // ── Char counters ──
+    const inputText = document.getElementById('input-text');
+    const inputCount = document.getElementById('input-count');
+    inputText.addEventListener('input', () => {
+      inputCount.textContent = inputText.value.length + ' caracteres';
+    });
+
+    // ── Humanize ──
+    async function humanizeText() {
+      const text = inputText.value.trim();
+      if (!text) { showToast('⚠️ Cole um texto antes de humanizar.'); return; }
+
+      const apiKey = getKey();
+      if (!apiKey) { showToast('🔑 Insira sua chave da API Anthropic primeiro.'); return; }
+
+      const tone      = document.getElementById('tone').value;
+      const level     = document.getElementById('level').value;
+      const lang      = document.getElementById('lang').value;
+      const btn       = document.getElementById('humanize-btn');
+      const outputEl  = document.getElementById('output-text');
+
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div> Humanizando...';
+      outputEl.value = '';
+
+      const toneMap = {
+        natural: 'natural e conversacional',
+        formal: 'formal e profissional',
+        casual: 'casual e descontraído',
+        academico: 'acadêmico e técnico',
+        criativo: 'criativo e expressivo',
+        jornalistico: 'jornalístico e direto'
+      };
+      const levelMap = {
+        leve: 'Faça apenas pequenos ajustes sutis — mantenha a estrutura geral mas torne o texto um pouco mais natural.',
+        moderado: 'Equilibre fidelidade e naturalidade — reescreva o texto para soar humano mantendo o conteúdo principal.',
+        intenso: 'Transforme completamente o texto — reescreva do zero, mantendo só as ideias centrais, adicionando voz humana real com imperfeições, variações de ritmo e expressões idiomáticas.'
+      };
+
+      const systemPrompt = `Você é um especialista em transformar textos gerados por inteligência artificial em textos que soam genuinamente humanos. 
+
+Suas técnicas incluem:
+- Variar o comprimento das frases (misturar curtas e longas)
+- Adicionar expressões coloquiais e idiomáticas adequadas ao contexto
+- Incluir pequenas imperfeições naturais da escrita humana
+- Evitar palavras-gatilho típicas de IA (ademais, outrossim, portanto em excesso, etc.)
+- Usar voz ativa com mais frequência
+- Adicionar nuances emocionais e perspectiva pessoal quando adequado
+- Variar o vocabulário de forma orgânica
+- Remover padrões repetitivos e estruturas paralelas artificiais
+
+Responda APENAS com o texto humanizado, sem explicações, prefácios ou comentários adicionais.`;
+
+      const userPrompt = `Humanize o seguinte texto para soar ${toneMap[tone]}.
+
+Nível de humanização: ${levelMap[level]}
+
+Idioma de saída: ${lang}
+
+Texto a humanizar:
+"""
+${text}
+"""`;
+
+      try {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 2048,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userPrompt }]
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error?.message || 'Erro na API');
+        }
+
+        const result = data.content?.[0]?.text || '';
+        outputEl.value = result;
+
+        // Update stats
+        const inWords  = text.split(/\s+/).filter(Boolean).length;
+        const outWords = result.split(/\s+/).filter(Boolean).length;
+        const diff     = Math.round(((outWords - inWords) / inWords) * 100);
+
+        document.getElementById('stat-words').textContent = outWords;
+        document.getElementById('stat-diff').textContent  = (diff >= 0 ? '+' : '') + diff + '%';
+        document.getElementById('output-count').textContent = result.length + ' caracteres';
+        document.getElementById('stats-bar').style.display = 'flex';
+        document.getElementById('copy-btn').style.display = 'inline-flex';
+        document.getElementById('score-badge').classList.add('show');
+
+        showToast('✅ Texto humanizado com sucesso!');
+
+      } catch (err) {
+        showToast('❌ Erro: ' + err.message);
+        outputEl.value = '⚠️ Ocorreu um erro. Verifique sua chave API e tente novamente.\n\nDetalhe: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><path d="M20 2l-4 4 4 4"/></svg> Humanizar Texto';
+      }
+    }
+
+    function clearAll() {
+      document.getElementById('input-text').value = '';
+      document.getElementById('output-text').value = '';
+      document.getElementById('input-count').textContent = '0 caracteres';
+      document.getElementById('output-count').textContent = '0 caracteres';
+      document.getElementById('stats-bar').style.display = 'none';
+      document.getElementById('copy-btn').style.display = 'none';
+      document.getElementById('score-badge').classList.remove('show');
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('output-text').value;
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => showToast('📋 Copiado para a área de transferência!'));
+    }
+
+    // ── Toast ──
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ── Restore key if present ──
+    window.addEventListener('load', () => {
+      const k = getKey();
+      if (k) {
+        document.getElementById('api-key-input').value = k;
+        document.getElementById('key-status').textContent = '✓ Chave carregada';
+      }
+    });
+  </script>
+</body>
+</html>
